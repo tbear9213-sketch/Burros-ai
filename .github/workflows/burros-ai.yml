@@ -1,0 +1,53 @@
+name: Criar burros ai
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: a-ghorbani/pocketpal-ai
+          ref: d09af07c93bd8af8fba44236ccb39ba0e63be79e
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.21.0
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Mudar nome, cores e icone
+        run: |
+          cat > mod.py <<'PY'
+          import re, pathlib
+          def sub(f, a, b):
+              p = pathlib.Path(f); s = p.read_text()
+              s, n = re.subn(a, b, s); assert n, (f, a); p.write_text(s)
+          res = 'android/app/src/main/res/'
+          sub(res+'values/strings.xml', '>PocketPal<', '>burros aí<')
+          sub(res+'values/ic_launcher_background.xml', '#FFFFFF', '#000000')
+          c = 'src/theme/tokens/colors.ts'
+          for k, v in {'LIGHT_PRIMARY':'#0B5ED7', 'DARK_PRIMARY':'#4DA3FF',
+                       'DARK_SECONDARY':'#1677FF', 'DARK_SURFACE':'#06101F'}.items():
+              sub(c, "const %s = '#\\w+';" % k, "const %s = '%s';" % (k, v))
+          sub(c, "onPrimary: '#44464C'", "onPrimary: '#000000'")
+          shapes = [('#1677FF','M38,48C28,42 28,28 33,24C40,28 46,40 49,49ZM70,48C80,42 80,28 75,24C68,28 62,40 59,49Z'),
+                    ('#3D92FF','M54,39C68,39 73,48 71,59L67,75H41L37,59C35,48 40,39 54,39Z'),
+                    ('#B9D9FF','M38,74a16,12 0 1,0 32,0a16,12 0 1,0 -32,0Z'),
+                    ('#000000','M43,56a3,3 0 1,0 6,0a3,3 0 1,0 -6,0ZM59,56a3,3 0 1,0 6,0a3,3 0 1,0 -6,0ZM45,73a3,3 0 1,0 6,0a3,3 0 1,0 -6,0ZM57,73a3,3 0 1,0 6,0a3,3 0 1,0 -6,0Z')]
+          paths = ''.join('<path android:fillColor="%s" android:pathData="%s"/>' % s for s in shapes)
+          xml = ('<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" '
+                 'android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">%s</vector>')
+          for n in ('foreground', 'monochrome'):
+              pathlib.Path(res+'drawable/ic_launcher_%s.xml' % n).write_text(xml % paths)
+          PY
+          python3 mod.py
+      - name: Arquivos de configuracao falsos (login online fica desligado)
+        run: |
+          echo '{"project_info":{"project_number":"000000000000","project_id":"dummy","storage_bucket":"dummy.appspot.com"},"client":[{"client_info":{"mobilesdk_app_id":"1:000000000000:android:0000000000000000","android_client_info":{"package_name":"com.pocketpalai"}},"api_key":[{"current_key":"dummy"}]}]}' > android/app/google-services.json
+          printf '%s\n' FIREBASE_FUNCTIONS_URL=https://dummy.invalid SUPABASE_URL=https://dummy.invalid SUPABASE_ANON_KEY=dummy PALSHUB_API_BASE_URL=https://dummy.invalid APP_URL=pocketpal://app ENABLE_PALSHUB_INTEGRATION=false ENABLE_AUTHENTICATION=false ENABLE_OFFLINE_MODE=true > .env
+      - run: yarn install
+      - run: cd android && ./gradlew assembleProdRelease -PreactNativeArchitectures=arm64-v8a
+      - uses: actions/upload-artifact@v4
+        with:
+          name: burros-ai-apk
+          path: android/app/build/outputs/apk/**/*.apk
