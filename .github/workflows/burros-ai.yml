@@ -39,6 +39,21 @@ jobs:
                  'android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">%s</vector>')
           for n in ('foreground', 'monochrome'):
               pathlib.Path(res+'drawable/ic_launcher_%s.xml' % n).write_text(xml % paths)
+          sub('src/hooks/useTheme.ts', r'const mode = uiStore\.colorScheme;', "const mode: 'light' | 'dark' = 'dark';")
+          for k, v in {'onSurfaceVariant':'#9CCBFF', 'secondaryDefault':'#0A1D3D', 'outline':'#17407A',
+                       'menuBackground':'#0A1D3D', 'authorBubbleBackground':'#0B3F8F'}.items():
+              sub(c, r"(darkColors: TokenColors = \{[\s\S]*?\n  %s: )'#\w+'" % k, r"\g<1>'%s'" % v)
+          h = 'src/components/ChatHeaderTitle/ChatHeaderTitle.tsx'
+          donkey = ''.join('<Path fill="%s" d="%s" />' % s for s in shapes)
+          sub(h, "import {styles}", "import Svg, {Path} from 'react-native-svg';\nimport {styles}")
+          sub(h, r"<View style=\{styles.container\}>", '<View style={{flexDirection: \'row\', alignItems: \'center\', flexShrink: 1}}><Svg width={44} height={44} viewBox="24 20 60 70">' + donkey + '</Svg><View style={styles.container}>')
+          sub(h, r"\n    </View>\n  \);", "\n    </View></View>\n  );")
+          sub(h, r"\{activeSession\?\.title \|\| l10n\.components\.chatHeaderTitle\.defaultTitle\}", 'burros aí')
+          sub(h, r"  const activeSessionId[\s\S]*?\);\n  const activeModel", "  const activeModel")
+          sub(h, r"import \{chatSessionStore, modelStore\}", "import {modelStore}")
+          sub(h, r"  const l10n = useContext\(L10nContext\);\n", "")
+          sub(h, r"import \{L10nContext\} from '../../utils';\n", "")
+          sub(h, r"React, \{useContext\}", "React")
           PY
           python3 mod.py
       - name: Arquivos de configuracao falsos (login online fica desligado)
