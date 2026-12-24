@@ -111,7 +111,7 @@ jobs:
           u = 'src/hooks/useChatSession.ts'
           sub(u, "import {randId} from '../utils';", "import {randId} from '../utils';\nimport {burrosWeb} from '../utils/burrosWeb';\nlet burrosImages: string[] = [];")
           sub(u, r"  const messages = assembleMessages\(", lambda m: """  burrosImages = [];
-            if (typeof userMessageContent === 'string') {
+            if (typeof userMessageContent === 'string' && /pesquis/i.test(message.text)) {
               const web = await burrosWeb(message.text);
               burrosImages = web.images;
               if (web.text) {
@@ -135,3 +135,4 @@ jobs:
         with:
           name: burros-ai-apk
           path: android/app/build/outputs/apk/**/*.apk
+concurrency: 
