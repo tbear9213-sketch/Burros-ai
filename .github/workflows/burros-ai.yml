@@ -135,4 +135,3 @@ jobs:
         with:
           name: burros-ai-apk
           path: android/app/build/outputs/apk/**/*.apk
-concurrency: 
